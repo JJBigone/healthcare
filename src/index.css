@@ -1,0 +1,30 @@
+:root {
+  font-family: 'Leelawadee UI', Tahoma, system-ui, sans-serif;
+  color: #24203b;
+  background: #f7f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #24203b;
+  --muted: #635e76;
+  --line: #e7e5ee;
+  --primary: #5734af;
+  --primary-hover: #442789;
+  --lilac: #eee7ff;
+  --mint: #e1f3e9;
+  --rose: #f8e7ef;
+  --radius: 20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid #7046d6; outline-offset: 3px; }
+button:focus:not(:focus-visible) { outline: none; }
+h1, h2, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { line-height: 1.35; }
+svg { flex: none; vertical-align: middle; }
+

@@ -1,0 +1,1200 @@
+===== package.json =====
+{
+  "name": "healthcare",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc -b && vite build",
+    "lint": "oxlint",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@babel/core": "^7.29.13",
+    "@rolldown/plugin-babel": "^0.3.1",
+    "@types/babel__core": "^7.20.5",
+    "@types/node": "^26.6.6",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.0",
+    "babel-plugin-react-compiler": "^1.0.0",
+    "oxlint": "^1.94.0",
+    "typescript": "~7.0.2",
+    "vite": "^8.4.0"
+  }
+}
+
+
+===== index.html =====
+<!doctype html>
+<html lang="th">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="บันทึกอารมณ์รายสัปดาห์ ดูบันทึกย้อนหลัง และติดตามคะแนนที่คุณให้ตัวเอง" />
+    <title>บันทึกอารมณ์รายสัปดาห์ - Mood Tracker</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>
+
+
+===== vite.config.ts =====
+import react, { reactCompilerPreset } from '@vitejs/plugin-react'
+import babel from '@rolldown/plugin-babel'
+import { defineConfig } from 'vite'
+
+// https://vite.dev/config/
+export default defineConfig({
+  plugins: [
+    react(),
+    babel({ presets: [reactCompilerPreset()] })
+  ],
+})
+
+
+===== tsconfig.json =====
+{
+  "files": [],
+  "references": [
+    { "path": "./tsconfig.app.json" },
+    { "path": "./tsconfig.node.json" }
+  ]
+}
+
+
+===== tsconfig.app.json =====
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.app.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023", "DOM"],
+    "module": "esnext",
+    "types": ["vite/client"],
+    "allowArbitraryExtensions": true,
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "moduleResolution": "bundler",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+    "jsx": "react-jsx",
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["src"]
+}
+
+
+===== tsconfig.node.json =====
+{
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.node.tsbuildinfo",
+    "target": "es2023",
+    "lib": ["ES2023"],
+    "types": ["node"],
+    "skipLibCheck": true,
+
+    /* Bundler mode */
+    "module": "nodenext",
+    "allowImportingTsExtensions": true,
+    "verbatimModuleSyntax": true,
+    "moduleDetection": "force",
+    "noEmit": true,
+
+    /* Linting */
+    "noUnusedLocals": true,
+    "noUnusedParameters": true,
+    "erasableSyntaxOnly": true,
+    "noFallthroughCasesInSwitch": true
+  },
+  "include": ["vite.config.ts"]
+}
+
+
+===== .oxlintrc.json =====
+{
+  "$schema": "./node_modules/oxlint/configuration_schema.json",
+  "plugins": ["react", "typescript", "oxc"],
+  "rules": {
+    "react/rules-of-hooks": "error",
+    "react/only-export-components": ["warn", { "allowConstantExport": true }]
+  }
+}
+
+
+===== .gitignore =====
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+.vscode/*
+!.vscode/extensions.json
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+
+===== src/main.tsx =====
+import { StrictMode } from 'react'
+import { createRoot } from 'react-dom/client'
+import './index.css'
+import App from './App.tsx'
+
+createRoot(document.getElementById('root')!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+)
+
+
+===== src/App.tsx =====
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent, ReactNode } from 'react'
+import { dateKey, moods, recentScores, saveEntry, scoreLevel, scoreLevels, weekStart } from './tracker'
+import type { Entry, Mood } from './tracker'
+import { CheckInAnswers, WeeklyCheckIn } from './WeeklyCheckIn'
+import './App.css'
+
+const navigation = [
+  { id: 'overview', label: 'บันทึก', icon: 'home' },
+  { id: 'calendar', label: 'ปฏิทิน', icon: 'calendar' },
+  { id: 'stats', label: 'สถิติ', icon: 'chart' },
+  { id: 'profile', label: 'โปรไฟล์', icon: 'user' },
+] as const
+
+const icons = {
+  home: 'M3 10.5 12 3l9 7.5V21h-6v-6H9v6H3z',
+  calendar: 'M4 5h16a1 1 0 0 1 1 1v14H3V6a1 1 0 0 1 1-1zm-1 5h18M8 3v4m8-4v4m-8 7h2m4 0h2m-8 3h2',
+  chart: 'M4 4v16h16M8 15l4-4 3 2 5-6',
+  user: 'M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0zM4 21v-2a5 5 0 0 1 5-5h6a5 5 0 0 1 5 5v2',
+  heart: 'M12 20S3 15 3 9a4.5 4.5 0 0 1 9-1 4.5 4.5 0 0 1 9 1c0 6-9 11-9 11Z',
+  plus: 'M12 5v14M5 12h14',
+  layers: 'M12 3 3 8l9 5 9-5-9-5zM3 12l9 5 9-5M3 16l9 5 9-5',
+  pulse: 'M2 12h5l3-6 3.5 12 3-6H22',
+  flag: 'M5 22V3m0 1c5-4 9 4 15 0v11c-6 4-10-4-15 0',
+  sparkle: 'M12 2c0 6 4 10 10 10-6 0-10 4-10 10 0-6-4-10-10-10 6 0 10-4 10-10z',
+  close: 'm6 6 12 12m0-12L6 18',
+  prev: 'm15 5-7 7 7 7',
+  next: 'm9 5 7 7-7 7',
+} as const
+
+type View = (typeof navigation)[number]['id']
+type Profile = { name: string; email: string; birthday: string; weight: string; height: string }
+type ModalState = { type: 'entry' | 'weekly' | 'review'; date: string; weekly?: boolean } | { type: 'login' | 'register' | 'profile' }
+type Store = { entries: Entry[]; profile: Profile; demoActive: boolean }
+
+const emptyProfile: Profile = { name: '', email: '', birthday: '', weight: '', height: '' }
+const emptyStore: Store = { entries: [], profile: emptyProfile, demoActive: false }
+const storageKey = 'healthcare-mood-tracker-v1'
+const fullDate = new Intl.DateTimeFormat('th-TH', { dateStyle: 'long' })
+const shortDate = new Intl.DateTimeFormat('th-TH', { day: 'numeric', month: 'short' })
+const monthLabel = new Intl.DateTimeFormat('th-TH', { month: 'long', year: 'numeric' })
+
+function Icon({ name, size = 20 }: { name: keyof typeof icons; size?: number }) {
+  return <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round"><path d={icons[name]} /></svg>
+}
+
+function readStore(): Store {
+  try {
+    const saved = localStorage.getItem(storageKey)
+    return saved ? { ...emptyStore, ...JSON.parse(saved) } : emptyStore
+  } catch {
+    return emptyStore
+  }
+}
+
+function parseDate(date: string) {
+  return new Date(date + 'T12:00:00')
+}
+
+function Modal({ title, children, onClose }: { title: string; children: ReactNode; onClose: () => void }) {
+  const ref = useRef<HTMLDialogElement>(null)
+
+  useEffect(() => {
+    const dialog = ref.current
+    dialog?.showModal()
+    return () => dialog?.close()
+  }, [])
+
+  return (
+    <dialog ref={ref} className="dialog" aria-labelledby="dialog-title" onCancel={onClose}>
+      <div className="dialog-head">
+        <h2 id="dialog-title">{title}</h2>
+        <button type="button" className="icon-button" aria-label="ปิด" onClick={onClose}><Icon name="close" /></button>
+      </div>
+      {children}
+    </dialog>
+  )
+}
+
+function Summary({ entries }: { entries: Entry[] }) {
+  const recent = entries[0]
+  const level = scoreLevel(recent?.score ?? null)
+  return (
+    <section className="summary" aria-labelledby="summary-title">
+      <h2 id="summary-title">สถิติของคุณ</h2>
+      <div className="summary-grid">
+        <article className="card stat">
+          <span className="tile lilac"><Icon name="layers" /></span>
+          <p>จำนวนการบันทึก</p>
+          <strong>{entries.length}</strong>
+        </article>
+        <article className="card stat">
+          <span className="tile rose"><Icon name="pulse" /></span>
+          <p>คะแนนสุขภาพของคุณ <span className="info" title="คะแนนล่าสุดที่คุณให้ตัวเอง" aria-label="คะแนนล่าสุดที่คุณให้ตัวเอง">ⓘ</span></p>
+          <strong>{recent?.score ?? 100}<small> / 100</small></strong>
+          {!recent && <span className="stat-hint">ค่าเริ่มต้นก่อนบันทึก</span>}
+        </article>
+        <article className="card stat">
+          <span className="tile mint"><Icon name="flag" /></span>
+          <p>สุขภาพของคุณอยู่ในระดับสี <span className="info" title="เทียบคะแนนล่าสุดกับช่วงสีในกราฟ" aria-label="เทียบคะแนนล่าสุดกับช่วงสีในกราฟ">ⓘ</span></p>
+          <strong className="level">{level && <span className={'dot ' + level.color} />}{level?.name ?? (recent ? 'ต่ำกว่า 40' : 'ไม่มีข้อมูล')}</strong>
+        </article>
+      </div>
+    </section>
+  )
+}
+
+function ScoreChart({ entries, today }: { entries: Entry[]; today: Date }) {
+  const scores = recentScores(entries, today)
+  const points = scores.flatMap(({ date, score }, index) => score === null ? [] : [{ date, score, x: index / 29 * 100, y: 100 - score }])
+  const ticks = [0, 7, 14, 21, 29]
+
+  return (
+    <section className="card chart" aria-labelledby="chart-title">
+      <div className="section-head">
+        <div><h2 id="chart-title">กราฟแสดงสุขภาพ 30 วันล่าสุด</h2><p className="muted">คะแนนจากการประเมินตัวเอง</p></div>
+        <span className="tile lilac"><Icon name="chart" /></span>
+      </div>
+      <div className="chart-body">
+        <div className="y-labels" aria-hidden="true">{[100, 75, 50, 25, 0].map((score) => <span key={score}>{score}</span>)}</div>
+        <div className="plot">
+          <div className="gridlines" aria-hidden="true">{[100, 75, 50, 25, 0].map((score) => <span key={score} />)}</div>
+          {points.length > 0 ? (
+            <>
+              <svg className="plot-line" aria-hidden="true" viewBox="0 0 100 100" preserveAspectRatio="none">
+                <polyline points={points.map(({ x, y }) => x + ',' + y).join(' ')} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+              </svg>
+              <ul className="plot-points" aria-label="คะแนนรายวัน">
+                {points.map(({ date, score, x, y }) => <li key={date} style={{ left: x + '%', top: y + '%' }} title={fullDate.format(parseDate(date)) + ' · ' + score + ' คะแนน'} tabIndex={0}><span className="point-label">{shortDate.format(parseDate(date))} · {score} คะแนน</span></li>)}
+              </ul>
+            </>
+          ) : <p className="chart-empty">ยังไม่มีข้อมูลในช่วงนี้</p>}
+          <div className="x-labels" aria-hidden="true">
+            {ticks.map((index) => <span key={index} style={{ left: index / 29 * 100 + '%' }}>{shortDate.format(parseDate(scores[index].date))}</span>)}
+          </div>
+        </div>
+      </div>
+      <ul className="legend">
+        {scoreLevels.map(({ color, name, min, max, description }) => (
+          <li key={color}><span className={'dot ' + color} /><span><strong>{name} {min}–{max} คะแนน</strong><br />{description}</span></li>
+        ))}
+      </ul>
+    </section>
+  )
+}
+
+function Calendar({ entries, today, onSelect }: { entries: Entry[]; today: Date; onSelect: (date: string) => void }) {
+  const [month, setMonth] = useState(() => new Date(today.getFullYear(), today.getMonth(), 1))
+  const year = month.getFullYear()
+  const monthIndex = month.getMonth()
+  const offset = (month.getDay() + 6) % 7
+  const dayCount = new Date(year, monthIndex + 1, 0).getDate()
+  const todayKey = dateKey(today)
+  const byDate = new Map<string, Entry>()
+  for (const entry of entries) {
+    if (entry.answers || !byDate.has(entry.date)) byDate.set(entry.date, entry)
+  }
+
+  return (
+    <section className="card calendar" aria-labelledby="calendar-title">
+      <div className="section-head">
+        <h2 id="calendar-title">{monthLabel.format(month)}</h2>
+        <div className="actions">
+          <button type="button" className="icon-button" aria-label="เดือนก่อนหน้า" onClick={() => setMonth(new Date(year, monthIndex - 1, 1))}><Icon name="prev" /></button>
+          <button type="button" className="icon-button" aria-label="เดือนถัดไป" onClick={() => setMonth(new Date(year, monthIndex + 1, 1))}><Icon name="next" /></button>
+        </div>
+      </div>
+      <div className="calendar-grid">
+        {['จ.', 'อ.', 'พ.', 'พฤ.', 'ศ.', 'ส.', 'อา.'].map((day) => <span className="weekday" key={day}>{day}</span>)}
+        {Array.from({ length: offset }, (_, index) => <span key={'space-' + index} aria-hidden="true" />)}
+        {Array.from({ length: dayCount }, (_, index) => {
+          const day = new Date(year, monthIndex, index + 1)
+          const key = dateKey(day)
+          const entry = byDate.get(key)
+          return (
+            <button key={key} type="button" className={'day' + (key === todayKey ? ' today' : '')} aria-current={key === todayKey ? 'date' : undefined}
+              aria-label={fullDate.format(day) + (entry ? ' · ' + moods[entry.mood].label : '')}
+              onClick={() => onSelect(key)} disabled={key > todayKey}>
+              <span>{index + 1}</span>{entry && <span aria-hidden="true">{moods[entry.mood].emoji}</span>}
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+}
+
+function EntryForm({ date, entry, onReview }: { date: string; entry?: Entry; onReview: (entry: Entry) => void }) {
+  const [score, setScore] = useState(entry?.score ?? 75)
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    onReview({ date, mood: data.get('mood') as Mood, score, note: String(data.get('note')).trim() })
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <p className="muted">{fullDate.format(parseDate(date))}</p>
+      <fieldset>
+        <legend>วันนี้คุณรู้สึกอย่างไร?</legend>
+        <div className="mood-options">
+          {Object.entries(moods).map(([key, mood]) => (
+            <label key={key}>
+              <input type="radio" name="mood" value={key} defaultChecked={entry?.mood === key} required />
+              <span className="mood-choice"><span aria-hidden="true">{mood.emoji}</span>{mood.label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <label className="score-field">คะแนนที่คุณให้ตัวเอง <output>{score} / 100</output>
+        <input type="range" min="0" max="100" value={score} onChange={(event) => setScore(event.currentTarget.valueAsNumber)} />
+      </label>
+      <label>โน้ต <span className="muted">(ไม่บังคับ)</span><textarea name="note" rows={3} maxLength={600} placeholder="วันนี้มีอะไรที่อยากจดไว้ไหม?" defaultValue={entry?.note} /></label>
+      <button className="button primary" type="submit">ตรวจสอบคำตอบ</button>
+    </form>
+  )
+}
+
+function EntryDetails({ entry }: { entry: Entry }) {
+  return (
+    <div className="entry-details">
+      <p className="muted">{fullDate.format(parseDate(entry.date))}</p>
+      <p><span aria-hidden="true">{moods[entry.mood].emoji}</span> {moods[entry.mood].label}</p>
+      <p>คะแนนสุขภาพของคุณ <strong>{entry.score} / 100</strong></p>
+      {entry.answers && <CheckInAnswers answers={entry.answers} />}
+      {entry.note && <p className="entry-note">{entry.note}</p>}
+    </div>
+  )
+}
+
+function ProfileView({ profile, onEdit }: { profile: Profile; onEdit: () => void }) {
+  const bmi = Number(profile.weight) > 0 && Number(profile.height) > 0
+    ? (Number(profile.weight) / (Number(profile.height) / 100) ** 2).toFixed(1)
+    : '—'
+
+  return (
+    <section className="card profile-card" aria-labelledby="profile-title">
+      <div className="section-head">
+        <div className="profile-identity"><span className="tile lilac"><Icon name="user" /></span><div>
+          <h2 id="profile-title">{profile.name || 'name'}</h2><p className="muted">{profile.email || 'email'}</p>
+        </div></div>
+        <button type="button" className="button secondary" onClick={onEdit}>แก้ไขข้อมูลส่วนตัว</button>
+      </div>
+      <dl className="profile-grid">
+        <div><dt>วันเกิด</dt><dd>{profile.birthday ? fullDate.format(parseDate(profile.birthday)) : '—'}</dd></div>
+        <div><dt>น้ำหนัก + ส่วนสูง</dt><dd>{profile.weight ? profile.weight + ' กก.' : '—'} · {profile.height ? profile.height + ' ซม.' : '—'}</dd></div>
+        <div><dt>BMI ของคุณ</dt><dd>{bmi}</dd></div>
+      </dl>
+    </section>
+  )
+}
+
+function ProfileForm({ profile, today, onSave }: { profile: Profile; today: string; onSave: (profile: Profile) => void }) {
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    onSave({
+      name: String(data.get('name')).trim(), email: String(data.get('email')).trim(),
+      birthday: String(data.get('birthday')), weight: String(data.get('weight')), height: String(data.get('height')),
+    })
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <label>ชื่อ<input name="name" maxLength={80} autoComplete="name" defaultValue={profile.name} /></label>
+      <label>อีเมล<input name="email" type="email" autoComplete="email" defaultValue={profile.email} /></label>
+      <label>วันเกิด<input name="birthday" type="date" max={today} defaultValue={profile.birthday} /></label>
+      <div className="form-columns">
+        <label>น้ำหนัก (กก.)<input name="weight" type="number" min="0.1" step="0.1" defaultValue={profile.weight} /></label>
+        <label>ส่วนสูง (ซม.)<input name="height" type="number" min="0.1" step="0.1" defaultValue={profile.height} /></label>
+      </div>
+      <button type="submit" className="button primary">บันทึกข้อมูล</button>
+    </form>
+  )
+}
+
+function DemoForm({ mode, profile, onSwitch, onEnter }: {
+  mode: 'login' | 'register'; profile: Profile; onSwitch: () => void; onEnter: (profile: Profile) => void
+}) {
+  const [error, setError] = useState('')
+  const register = mode === 'register'
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const data = new FormData(event.currentTarget)
+    const email = String(data.get('email')).trim()
+    if (!register && (!profile.email || profile.email.toLowerCase() !== email.toLowerCase())) {
+      setError('ไม่พบอีเมลนี้ในเบราว์เซอร์ ลองลงทะเบียนโปรไฟล์ทดลองก่อน')
+      return
+    }
+    onEnter(register ? { ...profile, name: String(data.get('name')).trim(), email } : profile)
+  }
+
+  return (
+    <form className="form" onSubmit={submit}>
+      <p className="muted">โปรไฟล์ทดลองใช้บนเบราว์เซอร์นี้เท่านั้น โดยไม่ต้องใช้รหัสผ่าน</p>
+      {register && <label>ชื่อ<input name="name" required maxLength={80} defaultValue={profile.name} /></label>}
+      <label>อีเมล<input name="email" type="email" required placeholder="demo@example.com" /></label>
+      {error && <p className="form-error" role="alert">{error}</p>}
+      <button type="submit" className="button primary">{register ? 'ลงทะเบียน' : 'เข้าสู่ระบบ'}</button>
+      <p className="switch-mode">{register ? 'มีบัญชีแล้ว?' : 'ยังไม่มีบัญชี?'} <button className="text-button" type="button" onClick={onSwitch}>{register ? 'เข้าสู่ระบบ' : 'ลงทะเบียน'}</button></p>
+    </form>
+  )
+}
+
+function App() {
+  const [view, setView] = useState<View>('overview')
+  const [store, setStore] = useState(readStore)
+  const [modal, setModal] = useState<ModalState | null>(null)
+  const [draft, setDraft] = useState<Entry | null>(null)
+  const [notice, setNotice] = useState('')
+  const today = new Date()
+  const todayKey = dateKey(today)
+  const { entries, profile, demoActive } = store
+  const latest = entries[0]
+  const monday = weekStart(todayKey)
+  const sunday = parseDate(monday)
+  sunday.setDate(sunday.getDate() + 6)
+  const thisWeek = entries.find(({ date, answers }) => answers && weekStart(date) === monday)
+
+  function persist(next: Store, message = '') {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(next))
+      setStore(next)
+      setNotice(message)
+    } catch {
+      setNotice('บันทึกลงเบราว์เซอร์ไม่ได้ กรุณาตรวจการตั้งค่าพื้นที่จัดเก็บแล้วลองอีกครั้ง')
+      return false
+    }
+    return true
+  }
+
+  function closeModal() {
+    setModal(null)
+    setDraft(null)
+    setNotice('')
+  }
+
+  function openEntry(date: string, weekly?: boolean) {
+    setNotice('')
+    setDraft(null)
+    const entry = entries.find((item) => item.date === date && (weekly === undefined || Boolean(item.answers) === weekly))
+    setModal({ date, type: entry ? 'review' : 'entry', weekly: Boolean(entry?.answers) })
+  }
+
+  function openModal(next: ModalState) {
+    setNotice('')
+    setModal(next)
+  }
+
+  function navigate(next: View) {
+    setView(next)
+    setNotice('')
+    window.scrollTo(0, 0)
+  }
+
+  const selectedEntry = modal && 'date' in modal
+    ? entries.find(({ date, answers }) => date === modal.date && Boolean(answers) === Boolean(modal.weekly))
+    : undefined
+  const reviewEntry = draft ?? selectedEntry
+  const otherEntry = !draft && selectedEntry && entries.find((entry) => entry.date === selectedEntry.date && Boolean(entry.answers) !== Boolean(selectedEntry.answers))
+
+  function review(entry: Entry) {
+    setDraft(entry)
+    setModal({ type: 'review', date: entry.date, weekly: Boolean(entry.answers) })
+  }
+
+  return (
+    <div className="shell">
+      <aside className="sidebar">
+        <button type="button" className="brand" onClick={() => navigate('overview')}>
+          <span className="brand-icon"><Icon name="heart" size={24} /></span>
+          <span>Mood Tracker<small>บันทึกอารมณ์รายสัปดาห์</small></span>
+        </button>
+        <nav aria-label="เมนูหลัก">
+          {navigation.map(({ id, label, icon }) => <button key={id} type="button" aria-current={view === id ? 'page' : undefined} onClick={() => navigate(id)}><Icon name={icon} /><span>{label}</span></button>)}
+        </nav>
+        <p className="storage-label"><span className="dot green" /> ข้อมูลบนเบราว์เซอร์นี้</p>
+      </aside>
+
+      <div className="workspace">
+        <header className="topbar">
+          <p><Icon name="calendar" size={17} /> <time dateTime={todayKey}>{fullDate.format(today)}</time></p>
+          <div className="actions">
+            {demoActive ? <>
+              <button type="button" className="button secondary" onClick={() => navigate('profile')}><Icon name="user" size={16} />{profile.name || 'โปรไฟล์'}</button>
+              <button type="button" className="text-button" onClick={() => persist({ ...store, demoActive: false })}>ออกจากระบบ</button>
+            </> : <>
+              <button type="button" className="button secondary" onClick={() => openModal({ type: 'login' })}>เข้าสู่ระบบ</button>
+              <button type="button" className="button primary" onClick={() => openModal({ type: 'register' })}>ลงทะเบียน</button>
+            </>}
+          </div>
+        </header>
+
+        <main className="content">
+          {!modal && <div className="notice" role="status">{notice}</div>}
+          {view === 'overview' && <>
+            <section className="hero" aria-labelledby="page-title">
+              <div className="hero-copy">
+                <p className="hero-day"><Icon name="calendar" size={17} /> {shortDate.format(parseDate(monday))} – {shortDate.format(sunday)}</p>
+                <h1 id="page-title">บันทึกอารมณ์รายสัปดาห์</h1>
+                <p>ทบทวนอารมณ์และกิจวัตรของคุณผ่านคำถาม 20 ข้อ</p>
+                <button type="button" className="button primary" onClick={() => {
+                  if (thisWeek) openEntry(thisWeek.date, true)
+                  else openModal({ type: 'weekly', date: todayKey, weekly: true })
+                }}>
+                  <Icon name={thisWeek ? 'calendar' : 'plus'} size={19} />{thisWeek ? 'ดูคำตอบสัปดาห์นี้' : 'เริ่มเช็กอินสัปดาห์นี้'}
+                </button>
+              </div>
+              <div className="hero-art" aria-hidden="true">
+                <span className="orbit orbit-outer" /><span className="orbit orbit-inner" />
+                <span className="hero-face"><span className="eyes" /><span className="smile" /></span>
+                <span className="art-sparkle"><Icon name="sparkle" size={33} /></span>
+                <span className="art-sparkle small"><Icon name="sparkle" size={18} /></span>
+                <span className="art-dot" />
+              </div>
+            </section>
+
+            <Summary entries={entries} />
+            <div className="dashboard-grid">
+              <ScoreChart entries={entries} today={today} />
+              <div className="dashboard-side">
+                <section className="card recent" aria-labelledby="recent-title">
+                  <div className="section-head"><h2 id="recent-title">บันทึกล่าสุด</h2><span className="tile mint"><Icon name="calendar" /></span></div>
+                  {latest ? <button type="button" className="recent-entry" onClick={() => openEntry(latest.date, Boolean(latest.answers))}>
+                    <span aria-hidden="true">{moods[latest.mood].emoji}</span><span><strong>{moods[latest.mood].label}</strong><small>{shortDate.format(parseDate(latest.date))}</small></span><strong>{latest.score}</strong>
+                  </button> : <p className="muted">ยังไม่มีบันทึก</p>}
+                  <button type="button" className="text-button" onClick={() => navigate('calendar')}>เปิดปฏิทิน</button>
+                </section>
+                <section className="card insights" aria-labelledby="insights-title">
+                  <div className="section-head"><h2 id="insights-title">คำแนะนำจาก AI</h2><span className="tile lilac"><Icon name="sparkle" /></span></div>
+                  <p className="muted">ฟีเจอร์นี้ยังไม่เปิดใช้งาน</p>
+                </section>
+              </div>
+            </div>
+          </>}
+          {view === 'calendar' && <><h1 className="page-title">ปฏิทิน</h1><Calendar entries={entries} today={today} onSelect={openEntry} /></>}
+          {view === 'stats' && <><h1 className="page-title">สถิติ</h1><Summary entries={entries} /><ScoreChart entries={entries} today={today} /></>}
+          {view === 'profile' && <><h1 className="page-title">โปรไฟล์</h1><ProfileView profile={profile} onEdit={() => openModal({ type: 'profile' })} /></>}
+        </main>
+      </div>
+
+      {modal && <Modal onClose={closeModal} title={{ entry: 'บันทึกอารมณ์รายวัน', weekly: 'เช็กอินประจำสัปดาห์', review: 'ตรวจสอบคำตอบ', profile: 'แก้ไขข้อมูลส่วนตัว', login: 'เข้าสู่ระบบ', register: 'ลงทะเบียน' }[modal.type]}>
+        {notice && <p className="form-error" role="alert">{notice}</p>}
+        {modal.type === 'entry' && <EntryForm date={modal.date} entry={draft ?? selectedEntry} onReview={review} />}
+        {modal.type === 'weekly' && <WeeklyCheckIn date={modal.date} entry={draft ?? selectedEntry} onReview={review} />}
+        {modal.type === 'review' && reviewEntry && <>
+          <EntryDetails entry={reviewEntry} />
+          {otherEntry && <button type="button" className="text-button" onClick={() => openEntry(otherEntry.date, Boolean(otherEntry.answers))}>{otherEntry.answers ? 'ดูเช็กอินประจำสัปดาห์' : 'ดูบันทึกรายวันของวันนี้'}</button>}
+          <div className="actions dialog-actions">
+            <button type="button" className="button secondary" onClick={() => setModal({ ...modal, type: modal.weekly ? 'weekly' : 'entry' })}>แก้ไขคำตอบ</button>
+            <button type="button" className="button primary" onClick={() => {
+              if (!draft) { closeModal(); return }
+              if (persist({ ...store, entries: saveEntry(entries, draft) }, 'บันทึกอารมณ์แล้ว')) { setModal(null); setDraft(null) }
+            }}>{draft ? 'บันทึกอารมณ์' : 'เสร็จสิ้น'}</button>
+          </div>
+        </>}
+        {modal.type === 'profile' && <ProfileForm profile={profile} today={todayKey} onSave={(next) => {
+          if (persist({ ...store, profile: next }, 'อัปเดตโปรไฟล์แล้ว')) setModal(null)
+        }} />}
+        {(modal.type === 'login' || modal.type === 'register') && <DemoForm key={modal.type} mode={modal.type} profile={profile}
+          onSwitch={() => openModal({ type: modal.type === 'login' ? 'register' : 'login' })}
+          onEnter={(next) => { if (persist({ ...store, profile: next, demoActive: true }, 'เปิดโปรไฟล์ทดลองแล้ว')) setModal(null) }} />}
+      </Modal>}
+    </div>
+  )
+}
+
+export default App
+
+
+
+===== src/tracker.ts =====
+export const moods = {
+  great: { label: 'ดีมาก', emoji: '😄' },
+  good: { label: 'ดี', emoji: '🙂' },
+  okay: { label: 'เฉย ๆ', emoji: '😐' },
+  low: { label: 'ไม่ค่อยดี', emoji: '😕' },
+  difficult: { label: 'เหนื่อยใจ', emoji: '😞' },
+}
+
+export type Mood = keyof typeof moods
+export type Answer = 0 | 1 | 2 | 3 | 4
+
+export type Entry = {
+  date: string
+  mood: Mood
+  score: number
+  note: string
+  answers?: Answer[]
+}
+
+export const checkInQuestions = [
+  'โดยรวมแล้ว สัปดาห์นี้คุณรู้สึกอย่างไร?',
+  'คุณรู้สึกสดชื่นหลังตื่นนอนบ่อยแค่ไหน?',
+  'คุณมีเวลาพักระหว่างวันบ่อยแค่ไหน?',
+  'คุณมีแรงทำกิจกรรมที่ตั้งใจไว้บ่อยแค่ไหน?',
+  'คุณมีสมาธิกับสิ่งที่กำลังทำบ่อยแค่ไหน?',
+  'คุณรู้สึกว่าจัดการสิ่งที่ต้องทำได้บ่อยแค่ไหน?',
+  'คุณได้ขยับร่างกายในแบบที่ชอบบ่อยแค่ไหน?',
+  'คุณมีเวลาให้กิจกรรมที่ทำให้เพลิดเพลินบ่อยแค่ไหน?',
+  'คุณหาเวลาทำอะไรช้า ๆ เพื่อผ่อนคลายได้บ่อยแค่ไหน?',
+  'คุณรู้สึกผ่อนคลายเมื่อหมดวันบ่อยแค่ไหน?',
+  'คุณมีโอกาสคุยกับคนที่ไว้ใจบ่อยแค่ไหน?',
+  'คุณรู้สึกว่าคนรอบตัวรับฟังคุณบ่อยแค่ไหน?',
+  'คุณรู้สึกสบายใจที่จะขอความช่วยเหลือบ่อยแค่ไหน?',
+  'คุณมีเวลาอยู่กับตัวเองตามที่ต้องการบ่อยแค่ไหน?',
+  'คุณสังเกตได้ว่าตัวเองกำลังรู้สึกอะไรบ่อยแค่ไหน?',
+  'เมื่อมีเรื่องผิดแผน คุณกลับมาตั้งหลักได้บ่อยแค่ไหน?',
+  'คุณพูดกับตัวเองอย่างใจดีบ่อยแค่ไหน?',
+  'คุณรู้สึกพอใจกับสิ่งเล็ก ๆ ที่ทำสำเร็จบ่อยแค่ไหน?',
+  'คุณมีช่วงเวลาที่ได้หัวเราะหรือยิ้มบ่อยแค่ไหน?',
+  'คุณรู้สึกตั้งตารอสิ่งดี ๆ ในวันถัดไปบ่อยแค่ไหน?',
+] as const
+
+const moodByAnswer = ['difficult', 'low', 'okay', 'good', 'great'] as const
+const frequencies = ['ไม่เลย', 'นาน ๆ ครั้ง', 'บางครั้ง', 'บ่อย', 'เกือบทุกวัน'] as const
+export const answerValues = [0, 1, 2, 3, 4] as const
+
+export function answerLabel(questionIndex: number, answer: Answer) {
+  return questionIndex === 0 ? moods[moodByAnswer[answer]].label : frequencies[answer]
+}
+
+export function summarizeCheckIn(answers: Answer[]) {
+  const total = answers.reduce<number>((sum, answer) => sum + answer, 0)
+  return { score: Math.round(total / (checkInQuestions.length * 4) * 100), mood: moodByAnswer[answers[0]] }
+}
+
+export const scoreLevels = [
+  { color: 'green', name: 'สีเขียว', min: 80, max: 100, description: 'สุขภาพดีมาก' },
+  { color: 'yellow', name: 'สีเหลือง', min: 60, max: 79, description: 'สุขภาพปานกลาง' },
+  { color: 'orange', name: 'สีส้ม', min: 40, max: 59, description: 'สุขภาพเริ่มเสี่ยง' },
+]
+
+export function scoreLevel(score: number | null) {
+  if (score === null) return undefined
+  return scoreLevels.find(({ min, max }) => score >= min && score <= max)
+}
+
+export function dateKey(date: Date) {
+  const month = String(date.getMonth() + 1).padStart(2, '0')
+  const day = String(date.getDate()).padStart(2, '0')
+  return `${date.getFullYear()}-${month}-${day}`
+}
+
+export function weekStart(date: string) {
+  const day = new Date(date + 'T12:00:00')
+  day.setDate(day.getDate() - (day.getDay() + 6) % 7)
+  return dateKey(day)
+}
+
+export function saveEntry(entries: Entry[], entry: Entry) {
+  const remaining = entries.filter((previous) => {
+    if (entry.answers) return !previous.answers || weekStart(previous.date) !== weekStart(entry.date)
+    return Boolean(previous.answers) || previous.date !== entry.date
+  })
+
+  return [...remaining, entry].sort((first, second) =>
+    second.date.localeCompare(first.date) || Number(Boolean(second.answers)) - Number(Boolean(first.answers)))
+}
+
+export function recentScores(entries: Pick<Entry, 'date' | 'score' | 'answers'>[], today: Date) {
+  const byDate = new Map<string, number>()
+  for (const { date, score, answers } of entries) {
+    if (answers || !byDate.has(date)) byDate.set(date, score)
+  }
+
+  return Array.from({ length: 30 }, (_, index) => {
+    const date = dateKey(new Date(today.getFullYear(), today.getMonth(), today.getDate() + index - 29))
+    return { date, score: byDate.get(date) ?? null }
+  })
+}
+
+
+===== src/WeeklyCheckIn.tsx =====
+import { useEffect, useRef, useState } from 'react'
+import type { FormEvent } from 'react'
+import { answerLabel, answerValues, checkInQuestions, summarizeCheckIn } from './tracker'
+import type { Answer, Entry } from './tracker'
+
+export function WeeklyCheckIn({ date, entry, onReview }: { date: string; entry?: Entry; onReview: (entry: Entry) => void }) {
+  const [index, setIndex] = useState(0)
+  const [answers, setAnswers] = useState<(Answer | undefined)[]>(entry?.answers ?? [])
+  const [note, setNote] = useState(entry?.note ?? '')
+  const heading = useRef<HTMLLegendElement>(null)
+  const last = index === checkInQuestions.length - 1
+
+  useEffect(() => {
+    heading.current?.focus()
+  }, [index])
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (answers[index] === undefined) return
+
+    if (!last) {
+      setIndex(index + 1)
+      return
+    }
+
+    const completed = answers.filter((answer) => answer !== undefined)
+    if (completed.length === checkInQuestions.length) {
+      onReview({ date, note: note.trim(), answers: completed, ...summarizeCheckIn(completed) })
+    }
+  }
+
+  return (
+    <form className="form weekly-form" onSubmit={handleSubmit}>
+      <p className="muted">ทบทวนความรู้สึกและกิจวัตรในช่วง 7 วันที่ผ่านมา</p>
+      <div className="weekly-progress">
+        <label htmlFor="weekly-progress">คำถาม {index + 1} / {checkInQuestions.length}</label>
+        <progress id="weekly-progress" value={index + 1} max={checkInQuestions.length} />
+      </div>
+      <fieldset>
+        <legend ref={heading} tabIndex={-1}>{checkInQuestions[index]}</legend>
+        <div className="weekly-options">
+          {answerValues.map((answer) => (
+            <label key={answer}>
+              <input type="radio" name="answer" value={answer} checked={answers[index] === answer} onChange={() => {
+                const next = [...answers]
+                next[index] = answer
+                setAnswers(next)
+              }} />
+              <span>{answerLabel(index, answer)}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      {last && <label>โน้ต <span className="muted">(ไม่บังคับ)</span><textarea rows={2} maxLength={600} value={note} onChange={(event) => setNote(event.currentTarget.value)} /></label>}
+      <div className="actions weekly-actions">
+        {index > 0 && <button type="button" className="button secondary" onClick={() => setIndex(index - 1)}>ก่อนหน้า</button>}
+        <button type="submit" className="button primary" disabled={answers[index] === undefined}>{last ? 'ตรวจสอบคำตอบ' : 'ถัดไป'}</button>
+      </div>
+    </form>
+  )
+}
+
+export function CheckInAnswers({ answers }: { answers: Answer[] }) {
+  return (
+    <details className="weekly-review">
+      <summary>ดูคำตอบทั้ง {checkInQuestions.length} ข้อ</summary>
+      <ol>{checkInQuestions.map((question, index) => (
+        <li key={question}><span>{question}</span><strong>{answerLabel(index, answers[index])}</strong></li>
+      ))}</ol>
+    </details>
+  )
+}
+
+
+===== src/index.css =====
+:root {
+  font-family: 'Leelawadee UI', Tahoma, system-ui, sans-serif;
+  color: #24203b;
+  background: #f7f7fb;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --ink: #24203b;
+  --muted: #635e76;
+  --line: #e7e5ee;
+  --primary: #5734af;
+  --primary-hover: #442789;
+  --lilac: #eee7ff;
+  --mint: #e1f3e9;
+  --rose: #f8e7ef;
+  --radius: 20px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+button, input, textarea { font: inherit; }
+button { cursor: pointer; color: inherit; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 2px solid #7046d6; outline-offset: 3px; }
+button:focus:not(:focus-visible) { outline: none; }
+h1, h2, p, ul, dl, dd { margin: 0; }
+ul { padding: 0; list-style: none; }
+h1, h2 { line-height: 1.35; }
+svg { flex: none; vertical-align: middle; }
+
+
+
+===== src/App.css =====
+.shell { display: grid; grid-template-columns: 222px minmax(0, 1fr); min-height: 100vh; }
+
+.sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  padding: 28px 20px;
+  border-right: 1px solid var(--line);
+  background: #fff;
+}
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: fit-content;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  text-align: start;
+  font-family: system-ui, 'Leelawadee UI', Tahoma, sans-serif;
+  font-size: 1rem;
+  font-weight: 750;
+  letter-spacing: -.025em;
+  white-space: nowrap;
+}
+.brand-icon, .tile {
+  display: inline-grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  border-radius: 13px;
+}
+.brand-icon { color: white; background: var(--primary); }
+.brand small { display: block; margin-top: 2px; font: 400 .78rem 'Leelawadee UI', Tahoma, sans-serif; color: var(--muted); letter-spacing: normal; }
+.sidebar nav { display: grid; gap: 7px; margin-top: 58px; }
+.sidebar nav button {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 47px;
+  padding: 9px 14px;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--muted);
+  text-align: start;
+  white-space: nowrap;
+}
+.sidebar nav button:hover { background: #f6f2ff; color: var(--primary); }
+.sidebar nav [aria-current] { background: var(--lilac); color: #4a2a9b; font-weight: 700; }
+.storage-label { margin-top: auto; padding: 14px 3px 0; border-top: 1px solid var(--line); color: var(--muted); font-size: .83rem; }
+
+.workspace { min-width: 0; }
+.topbar, .content { width: min(100%, 1380px); margin-inline: auto; padding-inline: clamp(18px, 3.1vw, 49px); }
+.topbar { display: flex; justify-content: space-between; align-items: center; gap: 12px; min-height: 86px; padding-block: 12px; }
+.topbar p { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: .92rem; }
+.actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+.button, .icon-button, .text-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-height: 42px;
+  padding: 8px 15px;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  text-decoration: none;
+  font-weight: 700;
+  transition: background-color .16s ease, border-color .16s ease;
+}
+.primary { background: var(--primary); color: #fff; }
+.primary:hover { background: var(--primary-hover); }
+.secondary { border-color: var(--line); background: #fff; }
+.secondary:hover, .icon-button:hover { border-color: #d8c9fa; background: #f6f2ff; }
+.icon-button { width: 40px; min-height: 40px; padding: 0; background: #fff; border-color: var(--line); color: var(--muted); }
+.text-button { justify-content: flex-start; min-height: 34px; padding: 0; background: transparent; color: var(--primary); }
+.text-button:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+.content { padding-bottom: 40px; }
+.notice { position: fixed; right: 20px; bottom: 20px; z-index: 2; max-width: min(410px, calc(100vw - 40px)); }
+.notice:not(:empty) { padding: 12px 17px; border: 1px solid #d8c9fa; border-radius: 12px; background: #f1eaff; box-shadow: 0 4px 20px #2519471c; }
+
+.hero {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  align-items: center;
+  min-height: 254px;
+  overflow: hidden;
+  padding: clamp(24px, 3.4vw, 50px);
+  border: 1px solid #e3d9fc;
+  border-radius: 26px;
+  background: linear-gradient(115deg, #ede6ff 10%, #f5edff 57%, #e8dcff 100%);
+}
+.hero-copy { position: relative; z-index: 1; }
+.hero-day { display: flex; gap: 8px; align-items: center; color: #583e8e; font-size: .93rem; font-weight: 700; }
+.hero h1 { margin: 10px 0 6px; color: #302054; font-size: clamp(1.9rem, 3.2vw, 3.15rem); letter-spacing: -.032em; }
+.hero h1 + p { color: #55466f; }
+.hero .button { margin-top: 24px; }
+.hero-art { position: absolute; inset: 0 0 0 auto; width: 36%; pointer-events: none; }
+.orbit { position: absolute; top: 50%; left: 51%; border: 1px solid #9973e344; border-radius: 50%; transform: translate(-50%, -50%); }
+.orbit-outer { width: 305px; height: 305px; }
+.orbit-inner { width: 225px; height: 225px; }
+.hero-face {
+  position: absolute;
+  top: 50%;
+  left: 51%;
+  width: 138px;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) rotate(-13deg);
+  border: 1px solid #b397ef;
+  border-radius: 50%;
+  background: radial-gradient(circle at 30% 22%, #fcf8ff, #decafc 56%, #c3a6f2 100%);
+  box-shadow: 0 13px 30px #6944a837, inset -6px -9px 14px #9060d327, inset 3px 3px 6px #fff9;
+}
+.eyes, .eyes::after { position: absolute; width: 10px; height: 15px; border-radius: 50%; background: #53308c; }
+.eyes { left: 33%; top: 37%; }
+.eyes::after { content: ''; left: 35px; }
+.smile { position: absolute; left: 39%; top: 53%; width: 28%; height: 19%; border-bottom: 4px solid #53308c; border-radius: 0 0 50% 50%; }
+.art-sparkle { position: absolute; left: 75%; top: 20%; color: #7046b9; }
+.art-sparkle.small { left: 14%; top: 67%; }
+.art-dot { position: absolute; left: 78%; top: 75%; width: 8px; height: 8px; border-radius: 50%; background: #9372cb; }
+
+.page-title { margin: 13px 0 24px; font-size: 2rem; }
+.card { min-width: 0; border: 1px solid var(--line); border-radius: var(--radius); background: white; }
+.summary { margin: 27px 0 20px; }
+.summary h2 { margin-bottom: 12px; }
+h2 { font-size: 1.18rem; }
+.summary-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; }
+.stat { padding: 18px 20px; }
+.tile.lilac { color: #6941b2; background: var(--lilac); }
+.tile.rose { color: #9e3a6c; background: var(--rose); }
+.tile.mint { color: #2e7555; background: var(--mint); }
+.stat p { margin: 11px 0 2px; color: var(--muted); font-size: .91rem; }
+.stat > strong { display: flex; align-items: baseline; gap: 6px; font-size: 1.8rem; line-height: 1.28; }
+.stat > strong small { color: var(--muted); font-size: .85rem; font-weight: 500; white-space: nowrap; }
+.stat > .level { align-items: center; font-size: 1.37rem; min-height: 2.3rem; }
+.stat-hint { font-size: .78rem; color: var(--muted); }
+.info { margin-inline-start: 2px; cursor: help; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #aa9dc3; flex: none; }
+.dot.green { background: #3b9470; }
+.dot.yellow { background: #d39a13; }
+.dot.orange { background: #dc773a; }
+
+.dashboard-grid { display: grid; grid-template-columns: minmax(0, 2.2fr) minmax(226px, 1fr); gap: 16px; align-items: start; }
+.dashboard-side { display: grid; gap: 16px; }
+.section-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.section-head p { margin-top: 3px; }
+.muted { color: var(--muted); font-size: .91rem; }
+.chart, .recent, .insights, .calendar, .profile-card { padding: 21px 23px; }
+.chart-body { display: grid; grid-template-columns: 26px minmax(0, 1fr); gap: 10px; margin: 31px 19px 38px 0; height: 152px; }
+.y-labels, .gridlines { display: flex; flex-direction: column; justify-content: space-between; }
+.y-labels { height: calc(100% + 1em); margin-top: -.53em; align-items: end; color: var(--muted); font-size: .75rem; }
+.plot { position: relative; }
+.gridlines, .plot-line, .plot-points { position: absolute; inset: 0; }
+.gridlines span { border-bottom: 1px solid #ece9f3; }
+.plot-line { width: 100%; height: 100%; color: #8758d1; }
+.plot-points li { position: absolute; translate: -50% -50%; width: 10px; height: 10px; border: 2px solid #fff; border-radius: 50%; background: #7749c7; box-shadow: 0 0 0 1px #7749c7; }
+.point-label { position: absolute; clip-path: inset(50%); white-space: nowrap; }
+.plot-points li:is(:hover, :focus-visible) .point-label { z-index: 1; bottom: 12px; right: -10px; padding: 4px 8px; border-radius: 6px; clip-path: none; background: #302054; color: white; font-size: .75rem; }
+.plot-points li:first-child .point-label { right: auto; left: -14px; }
+.chart-empty { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); font-size: .86rem; }
+.x-labels { position: absolute; top: 100%; width: 100%; font-size: .73rem; color: var(--muted); white-space: nowrap; }
+.x-labels span { position: absolute; translate: -50% 6px; }
+.legend { display: flex; flex-wrap: wrap; gap: 12px 20px; padding-top: 15px; border-top: 1px solid var(--line); color: var(--muted); font-size: .79rem; }
+.legend li { display: flex; gap: 7px; align-items: start; }
+.legend .dot { margin-top: 5px; }
+.legend strong { color: var(--ink); font-size: .8rem; }
+
+.recent .section-head, .insights .section-head { align-items: center; margin-bottom: 10px; }
+.recent > .text-button { margin-top: 8px; }
+.recent-entry { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 10px; background: #faf8ff; text-align: start; }
+.recent-entry:hover { border-color: #d8c9fa; }
+.recent-entry > span:first-child { font-size: 1.4rem; }
+.recent-entry small { display: block; color: var(--muted); }
+
+.calendar .section-head, .profile-card .section-head { align-items: center; }
+.calendar-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 7px; margin-top: 18px; text-align: center; }
+.weekday { color: var(--muted); padding-block: 8px; }
+.day { display: grid; align-content: start; justify-items: center; gap: 4px; min-height: clamp(45px, 7vw, 82px); padding: 8px 0; border: 1px solid var(--line); border-radius: 10px; background: #fff; }
+.day:hover:not(:disabled) { background: #f5efff; }
+.day.today { border-color: #9d78e9; background: #eee7ff; font-weight: 700; }
+.day:disabled { color: #777285; background: #f9f8fc; }
+
+.profile-identity { display: flex; align-items: center; gap: 12px; min-width: 0; overflow-wrap: anywhere; }
+.profile-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; margin-top: 22px; }
+.profile-grid > div { padding: 14px; border-radius: 10px; background: #f7f5fc; }
+.profile-grid dt { color: var(--muted); font-size: .9rem; }
+.profile-grid dd { margin-top: 5px; font-weight: 700; }
+
+.dialog { width: min(540px, calc(100% - 32px)); max-height: calc(100dvh - 32px); padding: 23px; border: 1px solid var(--line); border-radius: 20px; color: var(--ink); background: #fff; box-shadow: 0 20px 70px #22143f32; }
+.dialog::backdrop { background: #27213d77; }
+.dialog-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 15px; }
+.dialog-actions { justify-content: flex-end; margin-top: 20px; }
+.form { display: grid; gap: 14px; }
+.form label { display: block; }
+.form fieldset { margin: 0; padding: 0; border: 0; min-width: 0; }
+.form legend { margin-bottom: 8px; padding: 0; }
+.form label > :is(input:not([type=radio], [type=range]), textarea) { display: block; width: 100%; margin-top: 5px; padding: 9px 11px; border: 1px solid #d8d4e2; border-radius: 8px; color: inherit; background: #fff; }
+.form textarea { resize: vertical; }
+.form-error { margin-bottom: 8px; color: #94183d; }
+.form-columns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.mood-options { display: grid; grid-template-columns: repeat(auto-fit, minmax(70px, 1fr)); gap: 7px; }
+.mood-options label { position: relative; cursor: pointer; }
+.mood-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.mood-choice { display: grid; justify-items: center; gap: 4px; min-height: 68px; padding: 6px 2px; border: 1px solid var(--line); border-radius: 10px; font-size: .8rem; }
+.mood-choice > span { font-size: 1.45rem; }
+.mood-options input:checked + span { border-color: #a180e5; background: var(--lilac); color: #492793; }
+.mood-options input:focus-visible + span { outline: 2px solid #7046d6; outline-offset: 2px; }
+.score-field output { float: right; color: var(--primary); font-weight: 700; }
+.score-field input { display: block; width: 100%; margin: 8px 0; accent-color: var(--primary); }
+.switch-mode { text-align: center; }
+.entry-details { display: grid; gap: 9px; }
+.entry-note { padding: 12px; border-radius: 10px; background: #f7f5fc; overflow-wrap: anywhere; white-space: pre-wrap; }
+
+.weekly-progress { display: grid; gap: 5px; color: var(--muted); font-size: .87rem; }
+.weekly-progress progress { display: block; width: 100%; height: 9px; accent-color: var(--primary); }
+.weekly-form legend { margin-bottom: 11px; font-size: 1.14rem; font-weight: 700; }
+.weekly-form legend:focus-visible { outline-offset: 2px; }
+.weekly-options { display: grid; gap: 7px; }
+.weekly-options label { position: relative; cursor: pointer; }
+.weekly-options input { position: absolute; width: 1px; height: 1px; opacity: 0; }
+.weekly-options span { display: flex; align-items: center; gap: 9px; min-height: 41px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px; }
+.weekly-options span::before { content: ''; width: 15px; height: 15px; flex: none; border: 1px solid #746b88; border-radius: 50%; }
+.weekly-options input:checked + span { border-color: #a180e5; background: var(--lilac); }
+.weekly-options input:checked + span::before { border: 4px solid var(--primary); }
+.weekly-options input:focus-visible + span { outline: 2px solid #7046d6; outline-offset: 2px; }
+.weekly-options label:hover span { border-color: #a180e5; }
+.weekly-actions { justify-content: flex-end; }
+.primary:disabled { background: #ded8eb; color: #53496b; }
+.weekly-review { border: 1px solid var(--line); border-radius: 10px; }
+.weekly-review summary { cursor: pointer; padding: 10px 12px; color: var(--primary); font-weight: 700; }
+.weekly-review ol { display: grid; gap: 9px; max-height: 40vh; overflow: auto; margin: 0 8px 10px 0; padding: 0 12px 0 34px; }
+.weekly-review li { padding-bottom: 7px; border-bottom: 1px solid var(--line); }
+.weekly-review li:last-child { border-bottom: 0; }
+.weekly-review li strong { display: block; color: var(--muted); font-size: .87rem; }
+
+@media (max-width: 950px) {
+  .shell { grid-template-columns: 184px minmax(0, 1fr); }
+  .sidebar { padding-inline: 14px; }
+  .dashboard-grid { grid-template-columns: 1fr; }
+  .dashboard-side { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hero-art { opacity: .75; }
+}
+@media (max-width: 700px) {
+  .shell { display: block; }
+  .sidebar { position: static; height: auto; padding: 13px 15px 9px; border-right: 0; border-bottom: 1px solid var(--line); }
+  .sidebar nav { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; margin-top: 12px; }
+  .sidebar nav button { min-height: 40px; gap: 5px; justify-content: center; padding: 5px 2px; font-size: .84rem; }
+  .sidebar nav svg { width: 16px; }
+  .storage-label { display: none; }
+  .topbar { min-height: 69px; }
+  .topbar p { font-size: .79rem; }
+  .topbar p svg { display: none; }
+  .topbar .actions { justify-content: flex-end; gap: 4px; }
+  .topbar .button { padding-inline: 8px; min-height: 37px; font-size: .85rem; }
+  .hero { min-height: 226px; }
+  .hero-art { width: 31%; opacity: .45; }
+  .hero-face { width: 104px; }
+  .eyes::after { left: 24px; }
+  .art-sparkle { left: 69%; }
+  .summary-grid { gap: 8px; }
+  .stat { padding: 10px; }
+  .stat .tile { width: 34px; height: 34px; }
+  .stat p { margin: 7px 0 3px; font-size: .81rem; }
+  .stat > strong { font-size: 1.42rem; gap: 3px; }
+  .stat > .level { font-size: .99rem; min-height: 1.82rem; }
+  .chart, .recent, .insights, .calendar, .profile-card { padding: 16px; }
+}
+@media (max-width: 390px) {
+  .dashboard-side, .profile-grid { grid-template-columns: 1fr; }
+  .profile-card .section-head { align-items: flex-start; flex-direction: column; }
+  .calendar-grid { gap: 4px; }
+  .x-labels span:nth-child(even) { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition: none !important; } }
+
+
+
+===== tests/tracker.test.mjs =====
+import assert from 'node:assert/strict'
+import { test } from 'node:test'
+import { dateKey, recentScores, saveEntry, scoreLevel, summarizeCheckIn, weekStart } from '../src/tracker.ts'
+
+test('saving an entry twice for the same day replaces the first entry', () => {
+  const first = { date: '2026-12-04', mood: 'okay', score: 60, note: '' }
+  const second = { date: '2026-12-04', mood: 'good', score: 80, note: 'updated' }
+  assert.deepEqual(saveEntry(saveEntry([], first), second), [second])
+})
+
+test('the 30-day chart preserves dates with no entry across a month boundary', () => {
+  const entries = [
+    { date: '2026-11-04', score: 81 },
+    { date: '2026-11-05', score: 0 },
+    { date: '2026-12-04', score: 79 },
+    { date: '2026-12-05', score: 90 },
+  ]
+  const scores = recentScores(entries, new Date(2026, 11, 4))
+  assert.equal(scores.length, 30)
+  assert.deepEqual(scores[0], { date: '2026-11-05', score: 0 })
+  assert.deepEqual(scores[1], { date: '2026-11-06', score: null })
+  assert.deepEqual(scores[29], { date: '2026-12-04', score: 79 })
+})
+
+test('score bands match their inclusive limits and missing scores have no band', () => {
+  const bands = [null, 0, 39, 40, 59, 60, 79, 80, 100].map((value) => scoreLevel(value)?.color)
+  assert.deepEqual(bands, [undefined, undefined, undefined, 'orange', 'orange', 'yellow', 'yellow', 'green', 'green'])
+})
+
+test('entry dates use the local calendar day', () => {
+  assert.equal(dateKey(new Date(2026, 0, 3, 23, 59)), '2026-01-03')
+})
+
+test('the week starts on Monday even when the week crosses into January', () => {
+  assert.equal(weekStart('2027-01-03'), '2026-12-28')
+  assert.equal(weekStart('2027-01-04'), '2027-01-04')
+})
+
+test('a weekly check-in derives its score from all 20 responses', () => {
+  assert.deepEqual(summarizeCheckIn([4, ...Array(19).fill(2)]), { score: 53, mood: 'great' })
+  assert.deepEqual(summarizeCheckIn(Array(20).fill(0)), { score: 0, mood: 'difficult' })
+})
+
+test('a new weekly check-in replaces that week and preserves older daily entries', () => {
+  const daily = { date: '2026-12-04', mood: 'okay', score: 60, note: '' }
+  const weekly = { date: '2026-12-02', mood: 'good', score: 80, note: '', answers: Array(20).fill(3) }
+  const next = { ...weekly, date: '2026-12-04' }
+  const following = { ...weekly, date: '2026-12-07' }
+  const entries = [weekly, next, following].reduce(saveEntry, [daily])
+  assert.deepEqual(entries, [following, next, daily])
+  assert.equal(recentScores(entries, new Date(2026, 11, 4)).at(-1).score, 80)
+})
+
+
