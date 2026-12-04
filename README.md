@@ -1,35 +1,27 @@
-# React + TypeScript + Vite
+# Healthy By Myself
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+แอปบันทึกสุขภาพรายสัปดาห์ เวอร์ชันนี้ใช้หน้าเว็บ รูป และ CSS จากโปรเจกต์เดิม โดยให้ React แสดงหน้าและ Vite สร้างไฟล์สำหรับแต่ละเส้นทาง การทำงานเดิมของแต่ละหน้าอยู่ใน public/legacy และเชื่อมผ่าน src/legacy/runtime.ts
 
-Currently, two official plugins are available:
+## รันในเครื่อง
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+    npm ci
+    npm run dev
 
-## React Compiler
+ใช้เมนูหน้าแรกเพื่อกรอกข้อมูลและทำแบบสอบถามในโหมดผู้ใช้ชั่วคราว ข้อมูลในโหมดนี้เก็บบนเบราว์เซอร์ คำแนะนำและแชตมีคำตอบสำรองในเครื่อง
 
-The React Compiler is enabled on this template. See [this documentation](https://react.dev/learn/react-compiler) for more information.
+## เชื่อมบัญชีเดิม
 
-Note: This will impact Vite dev & build performances.
-You can also try [the experimental native React Compiler support in plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react/README.md#rust-react-compiler) by using `compiler: true` in the plugin options instead of using the Babel plugin.
+เพิ่มค่าต่อไปนี้ใน .env.local แล้วเริ่ม Vite ใหม่
 
-## Expanding the Oxlint configuration
+    VITE_SUPABASE_URL=https://your-project.supabase.co
+    VITE_SUPABASE_PUBLISHABLE_KEY=your-publishable-key
 
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `tsrs` and editing `.oxlintrc.json`:
+ใช้ publishable key หรือ anon key สำหรับเบราว์เซอร์เท่านั้น ระบบบัญชีเดิมใช้ตาราง users, mood_entries และ weekly_checks ใน Supabase ให้เพิ่ม URL ของ reset-password.html ในรายการ Redirect URLs ของโปรเจกต์ Supabase เพื่อให้ลิงก์ตั้งรหัสผ่านใหม่กลับมาที่เว็บนี้ได้
 
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
-```
+## ตรวจสอบ
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+    node --test
+    npm run build
+    npm run preview
+
+นำโฟลเดอร์ dist ขึ้นโฮสต์แบบ static ได้ ทุกหน้าเป็นไฟล์ HTML ที่เปิดได้โดยตรง
