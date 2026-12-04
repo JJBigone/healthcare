@@ -1789,6 +1789,18 @@ async function saveProfile() {
         Modal.show({ type: 'warning', title: 'กรุณากรอกข้อมูล', message: 'กรุณากรอกน้ำหนักและส่วนสูง' });
         return;
     }
+
+    const weightNum = parseFloat(weight);
+    if (isNaN(weightNum) || weightNum < 1 || weightNum > 700) {
+        Modal.show({ type: 'error', title: 'น้ำหนักไม่ถูกต้อง', message: 'กรุณากรอกน้ำหนักระหว่าง 1 ถึง 700 กิโลกรัม' });
+        return;
+    }
+
+    const heightNum = parseInt(height, 10);
+    if (isNaN(heightNum) || heightNum < 50 || heightNum > 300) {
+        Modal.show({ type: 'error', title: 'ส่วนสูงไม่ถูกต้อง', message: 'กรุณากรอกส่วนสูงระหว่าง 50 ถึง 300 เซนติเมตร' });
+        return;
+    }
     
     Modal.loading('กำลังบันทึก...');
     

@@ -52,14 +52,26 @@ function goToQuestions() {
         return;
     }
 
+    const weightNum = parseFloat(weight);
+    if (isNaN(weightNum) || weightNum < 1 || weightNum > 700) {
+        Swal.fire({ icon: 'error', title: 'น้ำหนักไม่ถูกต้อง', text: 'กรุณากรอกน้ำหนักระหว่าง 1 ถึง 700 กิโลกรัม' });
+        return;
+    }
+
+    const heightNum = parseInt(height, 10);
+    if (isNaN(heightNum) || heightNum < 50 || heightNum > 300) {
+        Swal.fire({ icon: 'error', title: 'ส่วนสูงไม่ถูกต้อง', text: 'กรุณากรอกส่วนสูงระหว่าง 50 ถึง 300 เซนติเมตร' });
+        return;
+    }
+
     const gender = genderInput.value;
 
     localStorage.setItem('registerData', JSON.stringify({
         nickname,
         gender,
         age: ageNum,
-        weight: parseFloat(weight),
-        height: parseInt(height)
+        weight: weightNum,
+        height: heightNum
     }));
 
     window.location.href = 'notice.html';
