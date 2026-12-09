@@ -76,3 +76,33 @@ function goToQuestions() {
 
     window.location.href = 'notice.html';
 }
+
+function attachNumericLimit(inputId, min, max) {
+    const input = document.getElementById(inputId);
+    if (!input) return;
+
+    input.addEventListener('input', () => {
+        if (input.value === '') return;
+        const val = parseFloat(input.value);
+        if (isNaN(val)) return;
+        if (val > max) {
+            input.value = max;
+        } else if (val < 0) {
+            input.value = min;
+        }
+    });
+
+    input.addEventListener('blur', () => {
+        if (input.value === '') return;
+        const val = parseFloat(input.value);
+        if (isNaN(val)) return;
+        if (val < min) {
+            input.value = min;
+        } else if (val > max) {
+            input.value = max;
+        }
+    });
+}
+
+attachNumericLimit('weight', 1, 700);
+attachNumericLimit('height', 50, 300);
