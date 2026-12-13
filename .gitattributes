@@ -1,0 +1,4 @@
+# Exclude vendored/legacy assets from GitHub Linguist language statistics
+public/legacy/** linguist-vendored
+src/legacy/pages/** linguist-vendored
+*.html linguist-vendored
