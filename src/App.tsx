@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import parse, { Element } from 'html-react-parser'
 import { startLegacyPage } from './legacy/runtime'
+import Mascot from './Mascot'
 
 const pages = import.meta.glob<string>('./legacy/pages/*.html', { query: '?raw', import: 'default', eager: true })
 const name = window.location.pathname.split('/').pop()?.replace(/\.html$/, '') || 'index'
@@ -29,6 +30,7 @@ export default function App() {
 
   return <>
     {markup}
+    <Mascot page={page} />
     {failed && <p role="alert">เปิดหน้านี้ไม่ได้ กรุณาโหลดหน้าใหม่</p>}
   </>
 }

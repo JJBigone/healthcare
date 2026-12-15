@@ -14,6 +14,10 @@ const pageScripts: Record<string, string[]> = {
   'weekly-check': ['weekly-check'],
   'reset-password': ['reset-password'],
 }
+
+export function hasLegacyChat(page: string) {
+  return pageScripts[page]?.includes('chatbot') ?? false
+}
 const actions = new Set([
   'askQuestion', 'closeAIRecommendationModal', 'closeEditProfileModal', 'closeModal', 'closeWeeklyCheckModal',
   'goToNext', 'goToNextQuestion', 'goToQuestions', 'handleKeyPress', 'login', 'logout', 'nextMonth',

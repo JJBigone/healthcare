@@ -261,11 +261,3 @@ function hideTyping() {
     const typing = document.getElementById('typingIndicator');
     if (typing) typing.remove();
 }
-
-window.whenLegacyReady(function() {
-    const chatbotBtns = document.querySelectorAll('.chatbot-btn');
-    chatbotBtns.forEach(btn => {
-        btn.onclick = toggleChat;
-        btn.style.cursor = 'pointer';
-    });
-});
