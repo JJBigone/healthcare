@@ -5922,9 +5922,6 @@ body.font-large .form-group input[type="date"] {
     padding: clamp(1rem, 4vw, 2rem);
     max-width: 30rem;
     background: var(--site-surface);
-    border: 1px solid var(--site-border);
-    border-radius: 20px;
-    box-shadow: var(--site-shadow);
 }
 
 .form-heading {
