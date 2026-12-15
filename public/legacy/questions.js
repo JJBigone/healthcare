@@ -265,5 +265,5 @@ function finishQuestions() {
     localStorage.removeItem('currentQuestion');
     localStorage.removeItem('registerData');
 
-    window.location.href = 'index.html';
+    window.location.href = '/?view=dashboard';
 }

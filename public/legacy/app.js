@@ -309,6 +309,7 @@ async function checkAuth() {
         if (savedQuestion && savedAnswers && registerData) {
             const currentQ = parseInt(savedQuestion);
             if (currentQ > 0 && currentQ < 20) {
+                document.getElementById('landingPage').style.display = 'flex';
                 Swal.fire({
                     icon: 'question',
                     title: 'คุณมีแบบสอบถามค้างอยู่',
@@ -364,11 +365,15 @@ async function checkAuth() {
             }
         }
         
-        // Check for guest mode first
         const guestMode = localStorage.getItem('guestMode');
         const guestData = localStorage.getItem(GUEST_STORAGE_KEY);
         
         if (guestMode === 'true' && guestData) {
+            if (new URLSearchParams(window.location.search).get('view') !== 'dashboard') {
+                document.getElementById('landingPage').style.display = 'flex';
+                return;
+            }
+
             const guest = JSON.parse(guestData);
             currentUser = {
                 id: guest.id,

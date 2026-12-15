@@ -1,5 +1,15 @@
 @import url('https://fonts.googleapis.com/css2?family=Mitr:wght@200;300;400;500;600;700&display=swap');
 
+:root {
+    --site-ink: #123b56;
+    --site-blue: #075e91;
+    --site-blue-hover: #064974;
+    --site-mist: #edf8ff;
+    --site-border: #d9edf8;
+    --site-surface: #fff;
+    --site-shadow: 0 12px 32px rgba(18, 59, 86, 0.08);
+}
+
 * {
     margin: 0;
     padding: 0;
@@ -9,7 +19,7 @@
 body {
     font-family: 'Mitr', sans-serif;
     font-weight: 300;
-    background: white;
+    background: linear-gradient(155deg, #f6fbff, #edf8ff 55%, #f9fcff);
     min-height: 100vh;
     overflow-x: hidden;
     overflow-y: auto;
@@ -427,15 +437,68 @@ body.font-large .btn-understand { font-size: 18px; }
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding: 40px;
+    min-height: 34rem;
+    padding: clamp(4rem, 9vw, 8rem) 1.25rem;
     position: relative;
     margin: 20px 20px 30px 20px;
-    background-image: url('images/bg.png');
+    background-color: #eff9fe;
+    background-image: radial-gradient(ellipse at center, #fff 5%, #edf8ff 75%), url('images/bg.png');
+    background-blend-mode: multiply, normal;
     background-size: cover;
     background-position: center;
     background-repeat: no-repeat;
-    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.08);
+    border: 1px solid var(--site-border);
     border-radius: 20px;
+}
+
+.landing-intro {
+    display: grid;
+    justify-items: center;
+    gap: clamp(1rem, 2.5vw, 1.75rem);
+    max-width: 42rem;
+    text-align: center;
+}
+
+#landingPage .landing-intro h1 {
+    color: var(--site-ink);
+    font-size: clamp(2.25rem, 5.5vw, 5rem);
+    font-weight: 600;
+    line-height: 1.16;
+}
+
+#landingPage .landing-intro p {
+    max-width: 29rem;
+    color: #355a71;
+    font-size: clamp(1rem, 1.65vw, 1.2rem);
+    line-height: 1.65;
+}
+
+.landing-intro .btn-register {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.75rem;
+    min-height: 52px;
+    padding: 0.85rem 1.65rem;
+    background: var(--site-blue);
+    color: #fff;
+    font-size: clamp(1rem, 1.65vw, 1.2rem);
+    border-radius: 100px;
+    box-shadow: 0 8px 20px rgba(7, 94, 145, 0.2);
+}
+
+.landing-intro .btn-register:hover {
+    background: var(--site-blue-hover);
+}
+
+.landing-intro .btn-register:focus-visible {
+    outline: 3px solid #064974;
+    outline-offset: 4px;
+}
+
+@media (max-width: 600px) {
+    #landingPage .landing-content {
+        min-height: 29rem;
+    }
 }
 
 .btn-register {
@@ -5828,4 +5891,132 @@ body.font-large .form-group input[type="date"] {
         font-size: 18px;
         padding: 8px 10px;
     }
+}
+
+.landing-header,
+.question-navigation {
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    box-shadow: var(--site-shadow);
+}
+
+.logo-text,
+.form-heading,
+.about-title,
+.notice-title,
+.question-title,
+.header h1,
+.card h2 {
+    color: var(--site-ink);
+}
+
+.login-content,
+.register-content,
+.about-content {
+    border: 1px solid var(--site-border);
+    background: linear-gradient(150deg, var(--site-surface) 45%, var(--site-mist));
+    box-shadow: var(--site-shadow);
+}
+
+.login-content .login-form {
+    padding: clamp(1rem, 4vw, 2rem);
+    max-width: 30rem;
+    background: var(--site-surface);
+    border: 1px solid var(--site-border);
+    border-radius: 20px;
+    box-shadow: var(--site-shadow);
+}
+
+.form-heading {
+    margin-bottom: 1.25rem;
+    font-weight: 600;
+}
+
+.register-form .form-heading {
+    text-align: center;
+}
+
+.login-form .form-group input,
+.register-content .form-group input:not([type="radio"]):not([type="checkbox"]),
+.chat-input-area input {
+    background: #f7fbfe;
+    border-color: #b9d4e4;
+}
+
+.contact-icons {
+    flex-wrap: wrap;
+    gap: clamp(1rem, 6vw, 4rem);
+}
+
+.contact-icon {
+    display: grid;
+    place-items: center;
+    padding: .8rem;
+    border-radius: 18px;
+    color: var(--site-blue);
+    background: var(--site-mist);
+}
+
+.progress-bar {
+    background: #dcebf4;
+}
+
+.progress-fill {
+    background: linear-gradient(90deg, var(--site-blue), #2594c5);
+}
+
+.choice-btn {
+    background: var(--site-surface);
+    border-radius: 14px;
+}
+
+.choice-btn:hover,
+.choice-btn.selected {
+    background: var(--site-mist);
+}
+
+.header,
+.card,
+.chat-modal,
+.modal-box,
+.weekly-modal-container,
+.daily-modal-container {
+    border: 1px solid var(--site-border);
+    box-shadow: var(--site-shadow);
+}
+
+.header {
+    background: linear-gradient(115deg, var(--site-surface), var(--site-mist));
+}
+
+.tab.active,
+.question-nav-item.active,
+.btn-login,
+.btn-signup,
+.btn-primary,
+.btn-understand,
+.btn-next:not(:disabled),
+.weekly-next-btn:not(:disabled),
+.daily-next-btn:not(:disabled),
+.chat-send {
+    background: var(--site-blue);
+    color: var(--site-surface);
+    border-color: var(--site-blue);
+}
+
+.btn-login:hover,
+.btn-signup:hover,
+.btn-primary:hover,
+.btn-understand:hover,
+.btn-next:not(:disabled):hover,
+.weekly-next-btn:not(:disabled):hover,
+.daily-next-btn:not(:disabled):hover,
+.chat-send:hover {
+    background: var(--site-blue-hover);
+    color: var(--site-surface);
+}
+
+#root :is(a, button, input, textarea, select):focus-visible {
+    outline: 3px solid var(--site-blue-hover);
+    outline-offset: 3px;
 }

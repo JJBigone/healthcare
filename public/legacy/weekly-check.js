@@ -308,5 +308,5 @@ async function finishWeeklyCheck() {
     localStorage.setItem('showHealthResult', 'true');
 
     // Redirect back to main app (will show modal there)
-    window.location.href = 'index.html';
+    window.location.href = '/?view=dashboard';
 }
